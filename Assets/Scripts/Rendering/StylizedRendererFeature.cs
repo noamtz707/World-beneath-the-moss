@@ -48,6 +48,7 @@ namespace WorldBeneathTheMoss.Rendering
             public static readonly int HeightColor = Shader.PropertyToID("_HeightColor");
             public static readonly int HeightParams = Shader.PropertyToID("_HeightParams");
             public static readonly int SkyFog = Shader.PropertyToID("_SkyFog");
+            public static readonly int GlowParams = Shader.PropertyToID("_GlowParams");
             // paper
             public static readonly int PaperColor = Shader.PropertyToID("_PaperColor");
             public static readonly int PaperParams = Shader.PropertyToID("_PaperParams");
@@ -149,6 +150,7 @@ namespace WorldBeneathTheMoss.Rendering
             m.SetColor(Ids.HeightColor, v.heightColor.value);
             m.SetVector(Ids.HeightParams, new Vector4(v.heightBase.value, v.heightFalloff.value, v.heightDensity.value, 0));
             m.SetFloat(Ids.SkyFog, v.skyFog.value);
+            m.SetVector(Ids.GlowParams, new Vector4(v.glowStart.value, v.glowThroughFog.value, 0, 0));
         }
 
         void SetupPaper(PaperVolume v)

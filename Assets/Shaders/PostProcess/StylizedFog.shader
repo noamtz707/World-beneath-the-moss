@@ -26,6 +26,7 @@ Shader "Hidden/World Beneath the Moss/Stylized Fog"
             float4 _HeightColor;
             float4 _HeightParams; // x base height, y falloff, z density
             float _SkyFog;
+            float4 _GlowParams;   // x glow start (brightness), y glow through fog (0..1)
 
             half4 Frag(Varyings input) : SV_Target
             {
@@ -55,13 +56,26 @@ Shader "Hidden/World Beneath the Moss/Stylized Fog"
                 if (_FogSteps > 0.5) f = ceil(f * _FogSteps - 0.001) / _FogSteps;
                 f *= _FogParams.w;
 
+                // split the pixel into its normal part and the glow above Glow Start (same hue),
+                // so emissive objects keep their Bloom through the fog
+                half peak = max(scene.r, max(scene.g, scene.b));
+                half baseScale = peak > _GlowParams.x ? _GlowParams.x / peak : 1.0h;
+                half3 baseCol = scene.rgb * baseScale;
+                half3 glow = scene.rgb - baseCol;
+
                 half3 fogCol = lerp(_NearColor.rgb, _FarColor.rgb, f);
-                half3 color = lerp(scene.rgb, fogCol, f * _Intensity);
+                half fogAmount = f * _Intensity;
+                half3 color = lerp(baseCol, fogCol, fogAmount);
 
                 // low fog filling the void under the islands
                 float h = saturate((_HeightParams.x - worldPos.y) / max(_HeightParams.y, 0.01));
                 h = h * h * (3.0 - 2.0 * h) * _HeightParams.z;
-                color = lerp(color, _HeightColor.rgb, h * _Intensity);
+                half heightAmount = h * _Intensity;
+                color = lerp(color, _HeightColor.rgb, heightAmount);
+
+                // the glow is only partly covered by fog (Glow Through Fog = 1: not at all)
+                half covered = 1.0h - (1.0h - fogAmount) * (1.0h - heightAmount);
+                color += glow * (1.0h - covered * (1.0h - _GlowParams.y));
 
                 return half4(color, scene.a);
             }

@@ -29,6 +29,15 @@ Shader "World Beneath the Moss/Toon Lit"
         _RimSoftness ("Rim Softness", Range(0.001, 0.3)) = 0.03
         _RimStrength ("Rim Strength", Range(0, 2)) = 0.35
         [Toggle] _RimLitSideOnly ("Rim Only On Lit Side", Float) = 1
+
+        [Header(Emission)]
+        [HDR] _EmissionColor ("Emission Color", Color) = (0, 0, 0, 1)
+        _EmissionIntensity ("Emission Intensity", Range(0, 20)) = 1
+        [NoScaleOffset] _EmissionMap ("Emission Mask (RGB)", 2D) = "white" {}
+        _EmissionAlbedoTint ("Tint Emission By Albedo", Range(0, 1)) = 1
+
+        [Header(Bloom Control)]
+        _BloomLimit ("Brightness Limit (0 = off)", Range(0, 4)) = 0
     }
 
     SubShader
@@ -45,6 +54,7 @@ Shader "World Beneath the Moss/Toon Lit"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+        TEXTURE2D(_EmissionMap); SAMPLER(sampler_EmissionMap);
 
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
@@ -67,6 +77,11 @@ Shader "World Beneath the Moss/Toon Lit"
             half _RimSoftness;
             half _RimStrength;
             half _RimLitSideOnly;
+
+            half4 _EmissionColor;
+            half _EmissionIntensity;
+            half _EmissionAlbedoTint;
+            half _BloomLimit;
         CBUFFER_END
 
         struct Attributes
@@ -174,6 +189,15 @@ Shader "World Beneath the Moss/Toon Lit"
                 half rim = smoothstep(_RimAmount - _RimSoftness, _RimAmount + _RimSoftness, rimDot);
                 rim *= lerp(1.0h, ramp, _RimLitSideOnly);
                 color += _RimColor.rgb * rim * _RimStrength * albedo.rgb;
+
+                // emission: keeps the texture's detail by tinting with the albedo, masked by the emission map
+                half3 emissionMask = SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, input.uv).rgb;
+                half3 emissionTint = lerp(1.0h, albedo.rgb, _EmissionAlbedoTint);
+                color += _EmissionColor.rgb * _EmissionIntensity * emissionMask * emissionTint;
+
+                // optional brightness cap (keeps hue) so this object stays out of the Bloom
+                half peak = max(color.r, max(color.g, color.b));
+                if (_BloomLimit > 0.0h && peak > _BloomLimit) color *= _BloomLimit / peak;
 
                 color = MixFog(color, input.fogFactor);
                 return half4(color, 1.0h);

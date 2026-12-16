@@ -89,6 +89,7 @@ Material:
     - _AmbientStrength: 0.9
     - _Blend: 0
     - _BlendModePreserveSpecular: 1
+    - _BloomLimit: 0
     - _BumpScale: 1
     - _ClearCoatMask: 0
     - _ClearCoatSmoothness: 0
@@ -98,6 +99,8 @@ Material:
     - _DetailNormalMapScale: 1
     - _DstBlend: 0
     - _DstBlendAlpha: 0
+    - _EmissionAlbedoTint: 1
+    - _EmissionIntensity: 1
     - _EnvironmentReflections: 1
     - _GlossMapScale: 1
     - _Glossiness: 0.5
@@ -114,7 +117,7 @@ Material:
     - _RimLitSideOnly: 1
     - _RimSoftness: 0.03
     - _RimStrength: 0.35
-    - _Saturation: 1.15
+    - _Saturation: 1
     - _ShadowThreshold: 0
     - _Shininess: 0
     - _Smoothness: 0.5
@@ -132,7 +135,7 @@ Material:
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
     m_Colors:
-    - _BaseColor: {r: 0.9063317, g: 0.9063317, b: 0.9063317, a: 1}
+    - _BaseColor: {r: 0.8867924, g: 0.7905838, b: 0.7905838, a: 1}
     - _Color: {r: 0.9063317, g: 0.9063317, b: 0.9063317, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 0}
     - _LitColor: {r: 1.05, g: 1, b: 0.92, a: 1}

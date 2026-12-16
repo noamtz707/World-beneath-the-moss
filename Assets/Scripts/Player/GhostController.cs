@@ -94,6 +94,8 @@ namespace WorldBeneathTheMoss
         float _groundedTimer;
         bool _isJumping;
         Vector3 _lastSafePosition;
+        FloatingMotion _platform;
+        Transform _platformPart;
 
         int _speedHash, _groundedHash, _vSpeedHash, _jumpHash;
         bool _hasSpeed, _hasGrounded, _hasVSpeed, _hasJump;
@@ -109,10 +111,12 @@ namespace WorldBeneathTheMoss
         void Update()
         {
             float dt = Time.deltaTime;
-            Vector2 input = ReadMoveInput();
-            bool jumpPressed = JumpPressedThisFrame();
-            bool jumpHeld = JumpHeld();
-            bool sprinting = allowSprint && SprintHeld();
+            // while paused / reading, no control: the ghost slows to a stop and gravity still applies
+            bool locked = PlayerInputLock.IsLocked;
+            Vector2 input = locked ? Vector2.zero : ReadMoveInput();
+            bool jumpPressed = !locked && JumpPressedThisFrame();
+            bool jumpHeld = !locked && JumpHeld();
+            bool sprinting = !locked && allowSprint && SprintHeld();
 
             if (jumpPressed) _lastJumpPressedTime = Time.time;
 
@@ -155,6 +159,22 @@ namespace WorldBeneathTheMoss
             if (IsFloating) _verticalVelocity = -floatFallSpeed;
             _verticalVelocity = Mathf.Max(_verticalVelocity, -maxFallSpeed);
 
+            // ---------- ride floating islands ----------
+            // a FloatingMotion moves before us (execution order -100); follow it while standing on it
+            // shift directly (no collision): the platform has already moved into the capsule, and a
+            // collision move would push the ghost out along the slope and make it slide sideways
+            if (IsGrounded && _platform != null && _platform.isActiveAndEnabled && _platformPart != null)
+            {
+                Vector3 delta = _platform.GetFrameDelta(_platformPart);
+                if (delta != Vector3.zero)
+                {
+                    transform.position += delta;
+                    Physics.SyncTransforms();
+                }
+            }
+            _platform = null; // re-detected by OnControllerColliderHit during the Move below
+            _platformPart = null;
+
             // ---------- move ----------
             CollisionFlags flags = _controller.Move(Velocity * dt);
             IsGrounded = (flags & CollisionFlags.Below) != 0 || _controller.isGrounded;
@@ -169,6 +189,13 @@ namespace WorldBeneathTheMoss
 
             UpdateRespawn(dt);
             UpdateAnimator();
+        }
+
+        void OnControllerColliderHit(ControllerColliderHit hit)
+        {
+            if (hit.normal.y <= 0.5f) return;
+            _platform = hit.collider.GetComponentInParent<FloatingMotion>();
+            _platformPart = _platform != null ? hit.collider.transform : null;
         }
 
         Vector3 CameraRelative(Vector2 input)

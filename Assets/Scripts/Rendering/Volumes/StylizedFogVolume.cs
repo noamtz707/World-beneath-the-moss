@@ -38,6 +38,12 @@ namespace WorldBeneathTheMoss.Rendering
         [Tooltip("How much fog colour is put over the skybox.")]
         public ClampedFloatParameter skyFog = new ClampedFloatParameter(0.35f, 0f, 1f);
 
+        [Header("Glow")]
+        [Tooltip("Brightness above which a pixel counts as glow (emission). Keep it a bit under the Bloom threshold.")]
+        public MinFloatParameter glowStart = new MinFloatParameter(1f, 0.1f);
+        [Tooltip("How much glow shows through the fog. 0 = fog covers glow like everything else, 1 = glow is never fogged.")]
+        public ClampedFloatParameter glowThroughFog = new ClampedFloatParameter(0.8f, 0f, 1f);
+
         public bool IsActive() => active && intensity.value > 0f;
     }
 }

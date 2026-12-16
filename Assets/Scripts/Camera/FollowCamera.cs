@@ -113,8 +113,11 @@ namespace WorldBeneathTheMoss
 
             if (applyFieldOfView && _cam != null) _cam.fieldOfView = fieldOfView;
 
-            HandleOrbitInput(dt);
-            HandleZoomInput();
+            if (!PlayerInputLock.IsLocked)
+            {
+                HandleOrbitInput(dt);
+                HandleZoomInput();
+            }
 
             // look ahead from the target's actual movement
             Vector3 targetVel = (target.position - _lastTargetPos) / dt;
