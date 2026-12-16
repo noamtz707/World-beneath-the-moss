@@ -22,6 +22,12 @@ namespace WorldBeneathTheMoss
         public LayerMask groundMask = ~0;
         [Tooltip("Ray start height above the character's feet.")]
         public float rayStartHeight = 0.5f;
+        [Tooltip("How fast the shadow tilts to a new ground angle (higher = snappier).")]
+        public float tiltSmoothing = 8f;
+        [Tooltip("How fast the shadow follows ground height changes (higher = snappier).")]
+        public float heightSmoothing = 20f;
+        [Tooltip("Extra rays around the centre (as a fraction of the shadow size) to average the ground angle.")]
+        [Range(0f, 0.5f)] public float normalSampleRadius = 0.35f;
 
         static readonly int FadeId = Shader.PropertyToID("_BlobFade");
 
@@ -29,6 +35,10 @@ namespace WorldBeneathTheMoss
         MeshRenderer _renderer;
         MaterialPropertyBlock _mpb;
         static Mesh _mesh;
+        Vector3 _smoothNormal = Vector3.up;
+        float _smoothY;
+        bool _hasSmooth;
+        static readonly Vector2[] SampleDirs = { new Vector2(1, 0), new Vector2(-1, 0), new Vector2(0, 1), new Vector2(0, -1) };
 
         void OnEnable()
         {
@@ -78,6 +88,21 @@ namespace WorldBeneathTheMoss
             Vector3 point = found ? hit.point : feet;
             Vector3 normal = found ? hit.normal : Vector3.up;
 
+            // average the ground angle over a few points so low-poly face edges don't flip it
+            if (found && normalSampleRadius > 0f)
+            {
+                float r = size * normalSampleRadius;
+                float maxDist = fadeHeight + rayStartHeight + 1f;
+                foreach (var dir in SampleDirs)
+                {
+                    Vector3 o = origin + new Vector3(dir.x, 0f, dir.y) * r;
+                    if (Physics.Raycast(o, Vector3.down, out var h, maxDist, groundMask, QueryTriggerInteraction.Ignore)
+                        && Mathf.Abs(h.point.y - point.y) < r * 2f)
+                        normal += h.normal;
+                }
+                normal.Normalize();
+            }
+
             // land on the water surface instead of the pond bottom
             if (Shader.GetGlobalFloat("_MossWaterLevelSet") > 0.5f)
             {
@@ -95,7 +120,23 @@ namespace WorldBeneathTheMoss
             float fade = found ? 1f - t : 0f;
 
             _quad.SetActive(fade > 0.001f);
-            if (fade <= 0.001f) return;
+            if (fade <= 0.001f) { _hasSmooth = false; return; }
+
+            // ease tilt and height toward the new ground instead of snapping
+            float dt = Application.isPlaying ? Time.deltaTime : 1f;
+            if (!_hasSmooth || Mathf.Abs(point.y - _smoothY) > 1f)
+            {
+                _smoothNormal = normal;
+                _smoothY = point.y;
+                _hasSmooth = true;
+            }
+            else
+            {
+                _smoothNormal = Vector3.Slerp(_smoothNormal, normal, 1f - Mathf.Exp(-tiltSmoothing * dt)).normalized;
+                _smoothY = Mathf.Lerp(_smoothY, point.y, 1f - Mathf.Exp(-heightSmoothing * dt));
+            }
+            point.y = _smoothY;
+            normal = _smoothNormal;
 
             _quad.transform.position = point + normal * surfaceOffset;
             _quad.transform.rotation = Quaternion.FromToRotation(Vector3.up, normal);

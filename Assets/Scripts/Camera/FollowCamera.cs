@@ -30,14 +30,14 @@ namespace WorldBeneathTheMoss
 
         [Header("Smoothing")]
         [Tooltip("Seconds to catch up with the target. 0 = locked.")]
-        [Range(0f, 1f)] public float followSmoothTime = 0.04f;
+        [Range(0f, 1f)] public float followSmoothTime = 0.015f;
         [Tooltip("Seconds to smooth orbit and zoom changes.")]
         [Range(0f, 1f)] public float rotationSmoothTime = 0.03f;
 
         [Header("Look Ahead")]
         [Tooltip("Shifts the focus in the direction the target is moving.")]
-        public float lookAheadDistance = 0.5f;
-        [Range(0.01f, 2f)] public float lookAheadSmoothTime = 0.15f;
+        public float lookAheadDistance = 0.15f;
+        [Range(0.01f, 2f)] public float lookAheadSmoothTime = 0.08f;
 
         [Header("Orbit")]
         public OrbitMode orbitMode = OrbitMode.HoldRightMouse;

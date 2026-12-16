@@ -26,6 +26,9 @@ namespace WorldBeneathTheMoss
 
         Renderer _renderer;
 
+        /// <summary>True while the player's feet are below the surface of a water body they stand in.</summary>
+        public static bool PlayerInWater { get; private set; }
+
         public float Height => (_renderer != null ? _renderer.bounds.center.y : transform.position.y) + heightOffset;
 
         void OnEnable()
@@ -37,7 +40,11 @@ namespace WorldBeneathTheMoss
         void OnDisable()
         {
             Active.Remove(this);
-            if (Active.Count == 0) Shader.SetGlobalFloat(LevelSetId, 0f);
+            if (Active.Count == 0)
+            {
+                Shader.SetGlobalFloat(LevelSetId, 0f);
+                PlayerInWater = false;
+            }
         }
 
         void LateUpdate()
@@ -52,9 +59,29 @@ namespace WorldBeneathTheMoss
                 if (tagged != null) p = tagged.transform;
             }
 
+            PlayerInWater = IsInAny(p);
             WaterLevel best = Pick(p);
             Shader.SetGlobalFloat(LevelId, best.Height);
             Shader.SetGlobalFloat(LevelSetId, 1f);
+        }
+
+        static bool IsInAny(Transform p)
+        {
+            if (p == null) return false;
+            float bottom = p.position.y, top = p.position.y + 2f;
+            var col = p.GetComponent<Collider>();
+            if (col != null) { bottom = col.bounds.min.y; top = col.bounds.max.y; }
+            Vector2 pp = new Vector2(p.position.x, p.position.z);
+
+            foreach (var w in Active)
+            {
+                if (w._renderer == null) continue;
+                Bounds b = w._renderer.bounds;
+                bool inside = pp.x >= b.min.x && pp.x <= b.max.x && pp.y >= b.min.z && pp.y <= b.max.z;
+                float h = w.Height;
+                if (inside && bottom < h && top > h) return true;
+            }
+            return false;
         }
 
         static WaterLevel Pick(Transform p)

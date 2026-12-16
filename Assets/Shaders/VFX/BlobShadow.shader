@@ -7,6 +7,7 @@ Shader "World Beneath the Moss/Blob Shadow"
         _Opacity ("Opacity", Range(0, 1)) = 0.45
         _Softness ("Edge Softness", Range(0.01, 1)) = 0.55
         [Toggle] _Toon ("Hard Toon Edge", Float) = 0
+        _DepthPull ("Depth Pull (anti-clipping)", Range(0, 1.5)) = 0.5
     }
 
     SubShader
@@ -31,6 +32,7 @@ Shader "World Beneath the Moss/Blob Shadow"
             CBUFFER_START(UnityPerMaterial)
                 half4 _ShadowColor;
                 half _Opacity, _Softness, _Toon;
+                float _DepthPull;
             CBUFFER_END
 
             // per-renderer fade from BlobShadow.cs (MaterialPropertyBlock)
@@ -42,7 +44,13 @@ Shader "World Beneath the Moss/Blob Shadow"
             Varyings vert(Attributes v)
             {
                 Varyings o;
-                o.positionCS = TransformObjectToHClip(v.positionOS.xyz);
+                float3 posWS = TransformObjectToWorld(v.positionOS.xyz);
+                o.positionCS = TransformWorldToHClip(posWS);
+                // pull only the depth toward the camera so bumpy / sloped ground can't poke through
+                // (screen position and size stay the same)
+                float3 toCam = normalize(GetCameraPositionWS() - posWS);
+                float4 pulledCS = TransformWorldToHClip(posWS + toCam * _DepthPull);
+                o.positionCS.z = pulledCS.z / pulledCS.w * o.positionCS.w;
                 o.uv = v.uv;
                 return o;
             }

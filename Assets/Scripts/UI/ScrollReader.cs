@@ -19,8 +19,21 @@ namespace WorldBeneathTheMoss.UI
         [Tooltip("Seconds to fade the panel in/out.")]
         public float fadeTime = 0.25f;
 
+        [Header("Sound")]
+        [Tooltip("Plays the first time each scroll is opened.")]
+        public AudioClip firstOpenClip;
+        [Range(0f, 1f)] public float firstOpenVolume = 0.7f;
+
         Coroutine _fade;
         Scroll _current;
+        AudioSource _audio;
+
+        void Awake()
+        {
+            _audio = gameObject.AddComponent<AudioSource>();
+            _audio.playOnAwake = false;
+            _audio.spatialBlend = 0f;
+        }
 
         void Start()
         {
@@ -47,6 +60,7 @@ namespace WorldBeneathTheMoss.UI
             }
 
             PlayerInputLock.Lock(this);
+            if (!scroll.HasBeenRead && firstOpenClip != null) _audio.PlayOneShot(firstOpenClip, firstOpenVolume);
             scroll.NotifyOpened();
             FadeTo(1f);
         }

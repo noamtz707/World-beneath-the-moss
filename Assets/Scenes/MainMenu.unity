@@ -1250,7 +1250,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c9aa16d1c6195434397692743ca9eb5b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WorldBeneathTheMoss.UI.MainMenu
-  gameScene: SampleScene
+  gameScene: Moss
   mainPanel: {fileID: 441923714}
   optionsPanel: {fileID: 1824279296}
   controlsPanel: {fileID: 1096484757}
@@ -1568,6 +1568,54 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 664557757}
   m_CullTransparentMesh: 1
+--- !u!1 &699602546
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 699602548}
+  - component: {fileID: 699602547}
+  m_Layer: 0
+  m_Name: Music
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &699602547
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 699602546}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 164c326afaaf1bc468c3e8b0c48e8574, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WorldBeneathTheMoss.MusicPlayer
+  clip: {fileID: 8300000, guid: 871b8a064e9f7074abc1c3ee06d6ec8b, type: 3}
+  volume: 0.45
+  crossfade: 2
+  startFade: 2
+--- !u!4 &699602548
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 699602546}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &715128389
 GameObject:
   m_ObjectHideFlags: 0
@@ -3790,3 +3838,4 @@ SceneRoots:
   - {fileID: 92817927}
   - {fileID: 630825474}
   - {fileID: 758789435}
+  - {fileID: 699602548}

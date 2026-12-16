@@ -73,7 +73,7 @@ namespace WorldBeneathTheMoss
         public bool enableRespawn = true;
         [Tooltip("Below this world height the ghost respawns at the last safe ground.")]
         public float killHeight = -30f;
-        [Tooltip("Seconds grounded before a position counts as safe.")]
+        [Tooltip("Seconds grounded before a position counts as safe. Spinning rocks never count.")]
         public float safeGroundTime = 0.25f;
 
         [Header("Animator Parameters (optional)")]
@@ -85,6 +85,11 @@ namespace WorldBeneathTheMoss
         public Vector3 Velocity => new Vector3(_horizontalVelocity.x, _verticalVelocity, _horizontalVelocity.z);
         public bool IsGrounded { get; private set; }
         public bool IsFloating { get; private set; }
+
+        /// <summary>Fired on the frame the ghost leaves the ground with a jump.</summary>
+        public event System.Action Jumped;
+        /// <summary>Fired on the frame the ghost touches the ground again; the argument is the fall speed (units/s).</summary>
+        public event System.Action<float> Landed;
 
         CharacterController _controller;
         Vector3 _horizontalVelocity;
@@ -148,6 +153,7 @@ namespace WorldBeneathTheMoss
                 _lastJumpPressedTime = -999f;
                 _lastGroundedTime = -999f;
                 if (_hasJump) animator.SetTrigger(_jumpHash);
+                Jumped?.Invoke();
             }
 
             float g = gravity;
@@ -176,8 +182,11 @@ namespace WorldBeneathTheMoss
             _platformPart = null;
 
             // ---------- move ----------
+            bool wasGrounded = IsGrounded;
+            float fallSpeed = -_verticalVelocity;
             CollisionFlags flags = _controller.Move(Velocity * dt);
             IsGrounded = (flags & CollisionFlags.Below) != 0 || _controller.isGrounded;
+            if (IsGrounded && !wasGrounded) Landed?.Invoke(Mathf.Max(0f, fallSpeed));
             if ((flags & CollisionFlags.Above) != 0 && _verticalVelocity > 0f) _verticalVelocity = 0f;
 
             // ---------- rotation ----------
@@ -256,10 +265,25 @@ namespace WorldBeneathTheMoss
         {
             if (!enableRespawn) return;
 
-            _groundedTimer = IsGrounded ? _groundedTimer + dt : 0f;
+            // a spinning rock can turn away while the ghost falls, so respawning above it could put
+            // the ghost over empty air again (respawn loop): only still or bobbing ground counts as safe
+            _groundedTimer = IsGrounded && OnSafeGround() ? _groundedTimer + dt : 0f;
             if (_groundedTimer >= safeGroundTime) _lastSafePosition = transform.position;
 
             if (transform.position.y < killHeight) Teleport(_lastSafePosition + Vector3.up * 0.5f);
+        }
+
+        /// <summary>True if the ground right under the feet is not a spinning rock.</summary>
+        bool OnSafeGround()
+        {
+            Bounds b = _controller.bounds;
+            float radius = b.extents.x * 0.9f;
+            float down = b.extents.y - b.extents.x + 0.3f;
+            if (!Physics.SphereCast(b.center, radius, Vector3.down, out RaycastHit hit, down,
+                    ~(1 << gameObject.layer), QueryTriggerInteraction.Ignore))
+                return false; // balanced on an edge: not a good respawn spot either
+            var floating = hit.collider.GetComponentInParent<FloatingMotion>();
+            return floating == null || floating.spinSpeed == 0f;
         }
 
         /// <summary>Moves the ghost safely (CharacterController must be disabled to teleport).</summary>
